@@ -14,7 +14,7 @@ on:
         required: false
         default: false
       version:
-        description: 'Upstream Mastodon ref to assemble (e.g. v4.7.7; empty = build.sh default)'
+        description: 'Upstream Mastodon ref to assemble (e.g. v5.0.0; empty = build.sh default)'
         type: string
         required: false
         default: ''
@@ -37,7 +37,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       # tag 事件直接用 git tag 名装配，杜绝"tag 是新版号但 build.sh 默认还是旧版"的静默错发。
-      # dispatch 用 version input；留空时 build.sh 的 ${MASTODON_REF:-v4.7.7} 会回退默认值。
+      # dispatch 用 version input；留空时 build.sh 的 ${MASTODON_REF:-v5.0.0} 会回退默认值。
       - name: Assemble upstream + patches
         shell: bash
         env:

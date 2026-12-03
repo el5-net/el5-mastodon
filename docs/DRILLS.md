@@ -138,3 +138,19 @@ MASTODON_REF=v4.7.7 bash build.sh
 - `src/` 基线：`9ba2d5b Bump version to v4.7.7`。
 
 说明：本次为发布前验证（dev 干跑 + 本次 A3 门禁复核），未建镜像、未部署。
+
+## 4. v5.0.0 装配（2026-12-03T12:02:27+08:00）
+
+命令：
+
+```bash
+rm -rf src && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false bash build.sh
+bash verify.sh
+```
+
+实测事实：
+
+- `MASTODON_REF=v5.0.0 bash build.sh`（本次以 build.sh 默认值 v5.0.0 装配）5/5 `Applying:` 干净通过，末尾 `>> OK: src/ = Mastodon v5.0.0 + el5 定制...`。
+- 热点 5 项全命中（`MAX_CHARS = 5000`、`MAX_OPTIONS      = 16`、`threshold: 2`、`ik_max_word`、`limit(5)`），`bash verify.sh` `>> 全部通过`。
+- `src/` 基线：`0406ba2 Bump version to v5.0.0`；5 个补丁提交依次落在其上。
+- 说明：基于此前 dev 干跑 + 本次 B3 门禁复核，未建镜像、未部署。4.x→5.x 为 major 升级，部署需按 Mastodon 官方 pre/post 迁移步骤执行（先在 4.7.x 做 pre-deploy 迁移 `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` → 重启所有进程含 streaming → post-deploy 迁移），部署前备份数据库。

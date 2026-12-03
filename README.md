@@ -36,7 +36,7 @@ bash verify.sh         # 验证 5 处定制都在（可选 FORK=<旧 fork 路径
 
 1. 看 Mastodon 官方 release notes，留意有无 GHSA / 破坏性变更（安全版本别攒，见下节）。
 2. 改 `build.sh` 顶部的 `MASTODON_REF` **一行**即可（也可用环境变量覆盖，如
-   `MASTODON_REF=v4.7.6 bash build.sh`）。`PATCH_BASE` 不要随手改——它决定三方合并的祖先。
+   `MASTODON_REF=v4.7.7 bash build.sh`）。`PATCH_BASE` 不要随手改——它决定三方合并的祖先。
 3. 跑 `bash build.sh`。看 `git am --3way` 的输出：5 个补丁依次 `Applying...` 且最后打印
    `>> OK:` 即成功；`src/` 是完整可装配产物。
 4. 跑 `bash verify.sh`：热点抽查全部命中即通过；本地还留着旧 fork 时可加
@@ -67,7 +67,7 @@ rm -rf src && bash build.sh && bash verify.sh            # 从零复验
 若不想在本轮修，直接放弃本次装配：`git -C src am --abort && rm -rf src`，
 回头再改 `patches/` 里的对应补丁重跑。`build.sh` 失败时也会打印这几条指引。
 注意：**换 PATCH_BASE 等于换三方合并的祖先，所有补丁都要重新导出**，别只改一行蒙混过关。
-另外，这样回写的补丁其基线 blob 会变成修复时的版本（如 v4.7.6），而 `build.sh` 只 fetch
+另外，这样回写的补丁其基线 blob 会变成修复时的版本（如 v4.7.7），而 `build.sh` 只 fetch
 `PATCH_BASE`（v4.7.2）与目标 tag，下次升级时 `--3way` 可能静默退化为普通 apply；
 修完冲突后建议尽快按 `tools/make-patches.sh` 的思路把整个补丁系列在当前基线上重导一遍，
 并同步更新 `build.sh` 的 `PATCH_BASE`。
@@ -101,7 +101,7 @@ patches/                 5 个 format-patch 补丁（基线 v4.7.2；原样保�
 build.sh                 装配脚本：fetch v4.7.2 + MASTODON_REF 两个 tag -> checkout -> am --3way
 verify.sh                验证脚本：热点抽查；传 FORK= 时追加与旧 fork 逐字节比对
 tools/make-patches.sh    一次性提取脚本（历史用途，从旧 fork 导出补丁；勿日常运行、勿删）
-docs/DRILLS.md           升级演练留档（v4.7.6 正式装配 / v5.0.0-beta.1 干跑）
+docs/DRILLS.md           升级演练留档（v4.7.6、v4.7.7 正式装配 / v5.0.0-beta.1 干跑）
 README.md                本文件
 .gitattributes           *.patch -text：防止 Windows CRLF 改写补丁 blob
 .gitignore               src/（可重建产物）、PLAN.md（任务记录，非仓库内容）
@@ -119,7 +119,7 @@ README.md                本文件
    `GITHUB_TOKEN` 由 Actions 自动提供，workflow 顶层已声明 `packages: write`，无需手动配置。
 3. 每次 push / PR 自动跑 `assemble.yml` 门禁：语法检查 + CRLF 防护断言 + 装配 + 热点抽查，
    零 secret 依赖。
-4. 打 `v4.7.6` tag 并 push（`git tag v4.7.6 && git push origin v4.7.6`）即触发 `release.yml`：
+4. 打 `v4.7.7` tag 并 push（`git tag v4.7.7 && git push origin v4.7.7`）即触发 `release.yml`：
    构建并推送 `maisuier/mastodon:<tag>` / `:latest`、`maisuier/mastodon-streaming` 同款标签，
    以及 `ghcr.io/<owner>/el5-mastodon(-streaming)` 同款标签。tag push 总会推 ghcr
    （`GITHUB_TOKEN` 恒存在）；Docker Hub 需配置 `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`，

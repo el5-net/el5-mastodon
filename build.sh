@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # ── 升级时只改这两行 (可被环境变量覆盖) ─────────────
-MASTODON_REF="${MASTODON_REF:-v4.7.6}"   # 要构建的上游版本
+MASTODON_REF="${MASTODON_REF:-v4.7.7}"   # 要构建的上游版本
 PATCH_BASE="${PATCH_BASE:-v4.7.2}"       # 补丁生成时的基线 (三方合并参照, 勿随手改)
 # ───────────────────────────────────────────────────
 UPSTREAM="https://github.com/mastodon/mastodon.git"

@@ -78,6 +78,15 @@ jobs:
             assembled="(build.sh default)"
           fi
           owner=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+          # :latest 只跟随最高版本, 避免 4.7 线与 5.x 线互相覆盖
+          if printf '%s' "$tag" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            max=$( { git ls-remote --tags origin 'v*' | sed 's#.*refs/tags/##; s#\^{}$##'; printf '%s\n' "$tag"; } \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            if [ "$tag" = "$max" ]; then latest=true; else latest=false; fi
+          else
+            latest=true
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "assembled=$assembled" >> "$GITHUB_OUTPUT"
           echo "owner=$owner" >> "$GITHUB_OUTPUT"
@@ -136,7 +145,6 @@ jobs:
           push: ${{ steps.meta.outputs.has_dockerhub == 'true' && steps.meta.outputs.should_push == 'true' }}
           tags: |
             maisuier/mastodon:${{ steps.meta.outputs.tag }}
-            maisuier/mastodon:latest
 
       - name: Build streaming image (Docker Hub target)
         uses: docker/build-push-action@v6
@@ -148,7 +156,6 @@ jobs:
           push: ${{ steps.meta.outputs.has_dockerhub == 'true' && steps.meta.outputs.should_push == 'true' }}
           tags: |
             maisuier/mastodon-streaming:${{ steps.meta.outputs.tag }}
-            maisuier/mastodon-streaming:latest
 
       - name: Build main image (GHCR target)
         uses: docker/build-push-action@v6
@@ -159,7 +166,6 @@ jobs:
           push: ${{ steps.meta.outputs.has_ghcr == 'true' && steps.meta.outputs.should_push == 'true' }}
           tags: |
             ghcr.io/${{ steps.meta.outputs.owner }}/el5-mastodon:${{ steps.meta.outputs.tag }}
-            ghcr.io/${{ steps.meta.outputs.owner }}/el5-mastodon:latest
 
       - name: Build streaming image (GHCR target)
         uses: docker/build-push-action@v6
@@ -171,4 +177,21 @@ jobs:
           push: ${{ steps.meta.outputs.has_ghcr == 'true' && steps.meta.outputs.should_push == 'true' }}
           tags: |
             ghcr.io/${{ steps.meta.outputs.owner }}/el5-mastodon-streaming:${{ steps.meta.outputs.tag }}
-            ghcr.io/${{ steps.meta.outputs.owner }}/el5-mastodon-streaming:latest
+
+      - name: Promote :latest (highest version only)
+        if: steps.meta.outputs.latest == 'true' && steps.meta.outputs.should_push == 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          DH: ${{ steps.meta.outputs.has_dockerhub }}
+          GH: ${{ steps.meta.outputs.has_ghcr }}
+          OWNER: ${{ steps.meta.outputs.owner }}
+        run: |
+          if [ "$DH" = true ]; then
+            docker buildx imagetools create -t maisuier/mastodon:latest "maisuier/mastodon:$TAG"
+            docker buildx imagetools create -t maisuier/mastodon-streaming:latest "maisuier/mastodon-streaming:$TAG"
+          fi
+          if [ "$GH" = true ]; then
+            docker buildx imagetools create -t "ghcr.io/$OWNER/el5-mastodon:latest" "ghcr.io/$OWNER/el5-mastodon:$TAG"
+            docker buildx imagetools create -t "ghcr.io/$OWNER/el5-mastodon-streaming:latest" "ghcr.io/$OWNER/el5-mastodon-streaming:$TAG"
+          fi

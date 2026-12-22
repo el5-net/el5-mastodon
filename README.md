@@ -79,6 +79,9 @@ rm -rf src && bash build.sh && bash verify.sh            # 从零复验
 - **跨大版本禁止跳（4.x → 5.x 是 major 升级，不是无风险直升）**：必须先停留在 4.7.x，按 Mastodon 官方升级步骤做 pre-deploy 迁移（`SKIP_POST_DEPLOYMENT_MIGRATIONS=true`）→ 重启所有进程（含 streaming）→ 再执行 post-deploy 迁移；4.7.6→4.7.7 这类 patch 版本的“只重启”做法不适用于 5.0.0。部署前必须备份数据库。禁止直接跳过中间版本/迁移步骤，否则可能损坏生产数据。跨大版本还要重新评估 5 个补丁（`docs/DRILLS.md` 里的 v5.0.0-beta.1 干跑与 v5.0.0 装配记录是升级预算输入）。
 - **安全版本别攒**：带 GHSA 修复的版本发布后尽快升级。教训样本：v4.7.5 一个版本就含
   3 个 GHSA，攒着不升等于把窗口期留给自己。
+- **自动巡检与镜像**：`upstream-watch.yml` 每日检查上游 4.7.x 与 5.x 两条线的最新 release tag，
+  能装配且该版本尚无 tag 时自动打 tag 并触发 `release.yml` 构建/推送镜像（`:latest` 只跟随最高
+  版本，生产线请拉显式版本 tag）；装配失败自动开 issue 通知。
 
 ## 5. 部署侧依赖（不在本仓库范围）
 

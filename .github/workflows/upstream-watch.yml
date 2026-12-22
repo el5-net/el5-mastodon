@@ -1,0 +1,63 @@
+name: upstream-watch
+
+# 每天检查上游两条线能否装配通过:
+#   stable-4.7 : 4.7.x 上的最新 release tag (当前生产线)
+#   latest-5.x : 5.x 上的最新 release tag (预备线)
+# 装配失败 -> job 变红 + 自动开 issue (GitHub 发通知);
+# 成功则不提交任何东西: 是否升级仍是人工决定。
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: stable-4.7
+            pattern: '^v4\.7\.[0-9]+$'
+          - line: latest-5.x
+            pattern: '^v5\.[0-9]+\.[0-9]+$'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve latest upstream tag (${{ matrix.line }})
+        id: tag
+        run: |
+          tag=$(git ls-remote --tags --refs https://github.com/mastodon/mastodon.git 'v*' \
+            | sed 's#.*refs/tags/##' \
+            | grep -E '${{ matrix.pattern }}' \
+            | sort -V | tail -1)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo ">> ${{ matrix.line }} -> $tag"
+
+      - name: Assemble + verify against ${{ steps.tag.outputs.tag }}
+        env:
+          MASTODON_REF: ${{ steps.tag.outputs.tag }}
+        run: bash build.sh && bash verify.sh
+
+      - name: Open issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          LINE: ${{ matrix.line }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="上游装配失败: ${LINE} ${TAG:-<未知版本>}"
+          if gh issue list --state open --search "${title} in:title" --json number -q '.[0].number' | grep -q .; then
+            echo ">> 已有同类 open issue, 不重复创建"
+          else
+            gh issue create --title "$title" \
+              --body "上游 ${TAG:-<未知版本>} 在 ${LINE} 线上与 el5 补丁装配或验证失败。日志: ${RUN_URL}"
+          fi
